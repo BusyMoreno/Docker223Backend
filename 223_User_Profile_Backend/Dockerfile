@@ -1,18 +1,16 @@
-# Set up the build environment using the Gradle image with JDK 18
-FROM gradle:jdk18 AS build
-# Copy the project files to the /home/gradle/src directory
-COPY --chown=gradle:gradle . /home/gradle/src
-# Set the working directory to /home/gradle/src
+# -------- BUILD STAGE --------
+FROM gradle:8.5-jdk17 AS build
+
 WORKDIR /home/gradle/src
-# Build the Spring Boot application using Gradle
+COPY --chown=gradle:gradle . .
 RUN gradle --no-daemon bootJar
-# Create a new image with the OpenJDK 18 base image
-FROM openjdk:18
-# Create a directory named /app
-RUN mkdir /app
-# Copy the built JAR file from the build stage to /app in the new image
-COPY --from=build /home/gradle/src/build/libs/*.jar /app/spring-boot-application.jar
-# Expose port 8080 for the Spring Boot application
+
+# -------- RUNTIME STAGE --------
+FROM eclipse-temurin:17-jre
+
+WORKDIR /app
+COPY --from=build /home/gradle/src/build/libs/*.jar app.jar
+
 EXPOSE 8080
-# Run the Spring Boot application as a Java application with specified memory options
-CMD ["java", "-jar", "-Xmx4g", "/app/spring-boot-application.jar"]
+
+CMD ["java", "-jar", "-Xmx1g", "app.jar"]
